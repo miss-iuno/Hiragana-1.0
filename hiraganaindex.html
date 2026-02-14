@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0d0d0d">
+  <title>Hiragana 1.0</title>
+  <link rel="manifest" href="manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --bg-card: #1a1a1a;
+      --bg-elevated: #242424;
+      --accent: #e63946;
+      --success: #2a9d8f;
+      --warning: #e9c46a;
+      --text: #f1f1f1;
+      --text-dim: #888;
+      --radius: 12px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Noto Sans JP', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header h1 { font-size: 1.25rem; font-weight: 500; }
+
+    .header-stats {
+      display: flex;
+      gap: 16px;
+      font-size: 0.85rem;
+      color: var(--text-dim);
+    }
+
+    .nav {
+      display: flex;
+      padding: 0 20px;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .nav-btn {
+      flex: 1;
+      padding: 12px 6px;
+      background: var(--bg-card);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .nav-btn.active { background: var(--bg-elevated); color: var(--text); }
+
+    .content {
+      flex: 1;
+      padding: 0 20px 20px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .screen { display: none; flex: 1; flex-direction: column; }
+    .screen.active { display: flex; }
+
+    .hidden { display: none !important; }
+
+    /* Sub-navigation tabs */
+    .sub-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .sub-tab {
+      flex: 1;
+      padding: 10px;
+      background: var(--bg-card);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .sub-tab.active { background: var(--accent); color: var(--text); }
+
+    /* Flashcard */
+    .flashcard-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      perspective: 1000px;
+    }
+
+    .flashcard {
+      width: 100%;
+      max-width: 280px;
+      aspect-ratio: 3/4;
+      position: relative;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.4s ease;
+    }
+
+    .flashcard.flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-card);
+      border-radius: 20px;
+      backface-visibility: hidden;
+      padding: 20px;
+    }
+
+    .card-back { transform: rotateY(180deg); }
+
+    .card-front .kana { font-size: 7rem; font-weight: 500; line-height: 1; }
+    .card-front .romaji-display { font-size: 2.5rem; letter-spacing: 0.1em; }
+    .card-front .word-display { font-size: 3rem; font-weight: 500; }
+    .card-front .hint { margin-top: 16px; font-size: 0.8rem; color: var(--text-dim); }
+
+    .card-back .answer { font-size: 2.5rem; font-weight: 500; }
+    .card-back .answer-kana { font-size: 5rem; }
+    .card-back .meaning { margin-top: 10px; font-size: 0.9rem; color: var(--text-dim); }
+
+    .tap-hint { margin-top: 20px; font-size: 0.8rem; color: var(--text-dim); }
+
+    .next-btn {
+      margin-top: 20px;
+      padding: 14px 40px;
+      background: var(--bg-elevated);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    /* Input area for practice/test */
+    .input-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .prompt-display {
+      font-size: 6rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .prompt-display.word { font-size: 3.5rem; }
+    .prompt-display.romaji { font-size: 2.5rem; letter-spacing: 0.1em; }
+
+    .prompt-hint { font-size: 0.85rem; color: var(--text-dim); margin-bottom: 24px; }
+
+    .prompt-meaning { font-size: 1rem; color: var(--text-dim); margin-bottom: 8px; }
+
+    .text-input {
+      width: 100%;
+      max-width: 280px;
+      padding: 16px;
+      background: var(--bg-card);
+      border: 2px solid var(--bg-elevated);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1.5rem;
+      text-align: center;
+      outline: none;
+    }
+
+    .text-input:focus { border-color: var(--accent); }
+    .text-input.correct { border-color: var(--success); background: rgba(42,157,143,0.1); }
+    .text-input.incorrect { border-color: var(--accent); background: rgba(230,57,70,0.1); }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .option-btn {
+      padding: 20px 10px;
+      background: var(--bg-card);
+      border: 2px solid transparent;
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .option-btn:active { transform: scale(0.97); }
+    .option-btn.selected { border-color: var(--accent); }
+    .option-btn.correct { background: var(--success); border-color: var(--success); }
+    .option-btn.incorrect { background: var(--accent); border-color: var(--accent); }
+    .option-btn.reveal { border-color: var(--success); }
+
+    .submit-btn {
+      margin-top: 20px;
+      padding: 14px 50px;
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .stop-btn {
+      margin-top: 12px;
+      padding: 10px 30px;
+      background: var(--bg-elevated);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 12px;
+      margin-bottom: 16px;
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+    }
+
+    .stats-bar .correct { color: var(--success); }
+    .stats-bar .incorrect { color: var(--accent); }
+
+    /* Test screen */
+    .test-info {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .test-info h3 { font-size: 1rem; margin-bottom: 8px; }
+    .test-info p { font-size: 0.85rem; color: var(--text-dim); }
+
+    .test-stages {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .stage-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg-card);
+      border-radius: var(--radius);
+    }
+
+    .stage-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      background: var(--bg-elevated);
+      color: var(--text-dim);
+    }
+
+    .stage-icon.passed { background: var(--success); color: var(--text); }
+    .stage-icon.current { background: var(--warning); color: #000; }
+
+    .stage-label { flex: 1; font-size: 0.9rem; }
+    .stage-status { font-size: 0.8rem; color: var(--text-dim); }
+
+    .start-test-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--success);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .start-test-btn:disabled {
+      background: var(--bg-elevated);
+      color: var(--text-dim);
+      cursor: not-allowed;
+    }
+
+    .cooldown-info {
+      text-align: center;
+      padding: 16px;
+      font-size: 0.9rem;
+      color: var(--text-dim);
+    }
+
+    /* Test result modal */
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .result-card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 30px;
+      text-align: center;
+      max-width: 300px;
+      width: 100%;
+    }
+
+    .result-card h2 { font-size: 1.5rem; margin-bottom: 8px; }
+    .result-card .score { font-size: 3rem; font-weight: 700; margin: 16px 0; }
+    .result-card .score.pass { color: var(--success); }
+    .result-card .score.fail { color: var(--accent); }
+    .result-card p { color: var(--text-dim); margin-bottom: 20px; font-size: 0.9rem; }
+
+    .result-btn {
+      padding: 12px 30px;
+      background: var(--bg-elevated);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    /* Settings */
+    .settings-group {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .settings-group h3 {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--bg-elevated);
+    }
+
+    .setting-row:last-child { border-bottom: none; }
+
+    .setting-input {
+      width: 64px;
+      padding: 8px;
+      background: var(--bg-elevated);
+      border: none;
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      text-align: center;
+    }
+
+    .reset-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    /* Progress screen */
+    .progress-header { margin-bottom: 16px; }
+    .progress-header h2 { font-size: 1rem; font-weight: 500; margin-bottom: 4px; }
+    .progress-header p { font-size: 0.85rem; color: var(--text-dim); }
+
+    .group-card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .group-card.locked { opacity: 0.5; }
+    .group-card.current { border: 2px solid var(--accent); }
+
+    .group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .group-name { font-size: 0.9rem; font-weight: 500; }
+    .group-status { font-size: 0.75rem; color: var(--text-dim); }
+    .group-status.unlocked { color: var(--success); }
+
+    .group-kana {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 1.3rem;
+    }
+
+    .group-kana span { opacity: 0.7; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+
+    .modal-overlay.show { opacity: 1; pointer-events: auto; }
+
+    .modal {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 24px;
+      max-width: 300px;
+      width: 100%;
+    }
+
+    .modal h3 { margin-bottom: 8px; }
+    .modal p { color: var(--text-dim); margin-bottom: 20px; font-size: 0.9rem; }
+    .modal-buttons { display: flex; gap: 10px; }
+
+    .modal-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .modal-btn.cancel { background: var(--bg-elevated); color: var(--text); }
+    .modal-btn.confirm { background: var(--accent); color: var(--text); }
+
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      padding: 12px 24px;
+      background: var(--bg-elevated);
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s;
+      z-index: 50;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* Learn screen group selection */
+    .learn-group-card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .learn-group-card:active { background: var(--bg-elevated); }
+    .learn-group-card.locked { opacity: 0.4; pointer-events: none; }
+
+    .learn-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .learn-group-name { font-size: 0.9rem; font-weight: 500; }
+    .learn-group-count { font-size: 0.8rem; color: var(--text-dim); }
+
+    .learn-group-kana {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 1.4rem;
+      color: var(--text-dim);
+    }
+
+    .learn-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .back-btn {
+      padding: 8px 16px;
+      background: var(--bg-card);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    #learnProgress {
+      font-size: 0.9rem;
+      color: var(--text-dim);
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .nav-btn-card {
+      flex: 1;
+      padding: 14px;
+      background: var(--bg-elevated);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .nav-btn-card:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* Overview table */
+    .overview-table {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .overview-section {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .overview-section-title {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .overview-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 4px;
+      background: var(--bg-elevated);
+      border-radius: 8px;
+    }
+
+    .overview-cell .kana {
+      font-size: 1.6rem;
+      font-weight: 500;
+      line-height: 1.2;
+    }
+
+    .overview-cell .romaji {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>Hiragana 1.0</h1>
+      <div class="header-stats">
+        <span>Group <span id="currentGroup">1</span>/7</span>
+      </div>
+    </header>
+
+    <nav class="nav">
+      <button class="nav-btn active" data-screen="learn">Learn</button>
+      <button class="nav-btn" data-screen="practice">Practice</button>
+      <button class="nav-btn" data-screen="test">Test</button>
+      <button class="nav-btn" data-screen="settings">Settings</button>
+      <button class="nav-btn" data-screen="progress">Progress</button>
+      <button class="nav-btn" data-screen="overview">Overview</button>
+    </nav>
+
+    <main class="content">
+      <!-- LEARN SCREEN -->
+      <section id="learn-screen" class="screen active">
+        <div id="learnSelect">
+          <div class="sub-tabs">
+            <button class="sub-tab active" data-mode="kana">Kana</button>
+            <button class="sub-tab" data-mode="word">Words</button>
+          </div>
+          <div id="learnGroups"></div>
+        </div>
+        <div id="learnCards" class="hidden">
+          <div class="learn-header">
+            <button class="back-btn" id="learnBack">← Back</button>
+            <span id="learnProgress">1/10</span>
+          </div>
+          <div class="flashcard-area" id="learnArea"></div>
+        </div>
+      </section>
+
+      <!-- PRACTICE SCREEN -->
+      <section id="practice-screen" class="screen">
+        <div class="sub-tabs">
+          <button class="sub-tab active" data-mode="kana">Kana</button>
+          <button class="sub-tab" data-mode="word">Words</button>
+        </div>
+        <div class="stats-bar">
+          <span class="correct">✓ <span id="practiceCorrect">0</span></span>
+          <span class="incorrect">✗ <span id="practiceIncorrect">0</span></span>
+          <span>Accuracy: <span id="practiceAccuracy">-</span></span>
+        </div>
+        <div class="input-area" id="practiceArea"></div>
+      </section>
+
+      <!-- TEST SCREEN -->
+      <section id="test-screen" class="screen">
+        <div id="testMenu">
+          <div class="test-info">
+            <h3>Mastery Test</h3>
+            <p>Pass all 4 stages to unlock the next group. 25 questions per stage, 90% to pass.</p>
+          </div>
+          <div class="test-stages" id="testStages"></div>
+          <div id="testAction"></div>
+        </div>
+        <div id="testActive" class="hidden">
+          <div class="stats-bar">
+            <span>Stage <span id="testStage">1</span>/4</span>
+            <span>Q: <span id="testQ">0</span>/25</span>
+            <span class="correct">✓ <span id="testCorrect">0</span></span>
+          </div>
+          <div class="input-area" id="testArea"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS SCREEN -->
+      <section id="settings-screen" class="screen">
+        <div class="settings-group">
+          <h3>Test Settings</h3>
+          <div class="setting-row">
+            <span>Pass threshold</span>
+            <div><input type="number" class="setting-input" id="setThreshold" min="50" max="100" value="90">%</div>
+          </div>
+          <div class="setting-row">
+            <span>Questions per stage</span>
+            <input type="number" class="setting-input" id="setQuestions" min="10" max="50" value="25">
+          </div>
+          <div class="setting-row">
+            <span>Test cooldown</span>
+            <div><input type="number" class="setting-input" id="setCooldown" min="0" max="120" value="30"> min</div>
+          </div>
+        </div>
+        <div class="settings-group">
+          <h3>Data</h3>
+          <button class="reset-btn" id="resetBtn">Reset All Progress</button>
+        </div>
+      </section>
+
+      <!-- PROGRESS SCREEN -->
+      <section id="progress-screen" class="screen">
+        <div class="progress-header">
+          <h2>Kana Groups</h2>
+          <p>Complete mastery tests to unlock new groups</p>
+        </div>
+        <div id="progressGroups"></div>
+      </section>
+
+      <!-- OVERVIEW SCREEN -->
+      <section id="overview-screen" class="screen">
+        <div class="progress-header">
+          <h2>Hiragana Chart</h2>
+          <p>Complete reference of all 71 hiragana</p>
+        </div>
+        <div class="overview-table" id="overviewTable"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h3 id="modalTitle">Confirm</h3>
+      <p id="modalMsg">Are you sure?</p>
+      <div class="modal-buttons">
+        <button class="modal-btn cancel" id="modalCancel">Cancel</button>
+        <button class="modal-btn confirm" id="modalConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==================== DATA ====================
+    const GROUPS = [
+      {
+        name: 'Group 1: Vowels + K',
+        kana: [
+          {c:'あ',r:'a'},{c:'い',r:'i'},{c:'う',r:'u'},{c:'え',r:'e'},{c:'お',r:'o'},
+          {c:'か',r:'ka'},{c:'き',r:'ki'},{c:'く',r:'ku'},{c:'け',r:'ke'},{c:'こ',r:'ko'}
+        ]
+      },
+      {
+        name: 'Group 2: G + M',
+        kana: [
+          {c:'が',r:'ga'},{c:'ぎ',r:'gi'},{c:'ぐ',r:'gu'},{c:'げ',r:'ge'},{c:'ご',r:'go'},
+          {c:'ま',r:'ma'},{c:'み',r:'mi'},{c:'む',r:'mu'},{c:'め',r:'me'},{c:'も',r:'mo'}
+        ]
+      },
+      {
+        name: 'Group 3: S + Z',
+        kana: [
+          {c:'さ',r:'sa'},{c:'し',r:'shi'},{c:'す',r:'su'},{c:'せ',r:'se'},{c:'そ',r:'so'},
+          {c:'ざ',r:'za'},{c:'じ',r:'ji'},{c:'ず',r:'zu'},{c:'ぜ',r:'ze'},{c:'ぞ',r:'zo'}
+        ]
+      },
+      {
+        name: 'Group 4: T + D + N',
+        kana: [
+          {c:'た',r:'ta'},{c:'ち',r:'chi'},{c:'つ',r:'tsu'},{c:'て',r:'te'},{c:'と',r:'to'},
+          {c:'だ',r:'da'},{c:'ぢ',r:'di'},{c:'づ',r:'du'},{c:'で',r:'de'},{c:'ど',r:'do'},
+          {c:'な',r:'na'},{c:'に',r:'ni'},{c:'ぬ',r:'nu'},{c:'ね',r:'ne'},{c:'の',r:'no'}
+        ]
+      },
+      {
+        name: 'Group 5: H + B + P',
+        kana: [
+          {c:'は',r:'ha'},{c:'ひ',r:'hi'},{c:'ふ',r:'fu'},{c:'へ',r:'he'},{c:'ほ',r:'ho'},
+          {c:'ば',r:'ba'},{c:'び',r:'bi'},{c:'ぶ',r:'bu'},{c:'べ',r:'be'},{c:'ぼ',r:'bo'},
+          {c:'ぱ',r:'pa'},{c:'ぴ',r:'pi'},{c:'ぷ',r:'pu'},{c:'ぺ',r:'pe'},{c:'ぽ',r:'po'}
+        ]
+      },
+      {
+        name: 'Group 6: R + N',
+        kana: [
+          {c:'ら',r:'ra'},{c:'り',r:'ri'},{c:'る',r:'ru'},{c:'れ',r:'re'},{c:'ろ',r:'ro'},
+          {c:'ん',r:'n'}
+        ]
+      },
+      {
+        name: 'Group 7: Y + W',
+        kana: [
+          {c:'や',r:'ya'},{c:'ゆ',r:'yu'},{c:'よ',r:'yo'},
+          {c:'わ',r:'wa'},{c:'を',r:'wo'}
+        ]
+      }
+    ];
+
+    const WORDS = [
+      // Group 0 (Vowels + K)
+      {k:'あい',r:'ai',m:'love',g:0},
+      {k:'いえ',r:'ie',m:'house',g:0},
+      {k:'うえ',r:'ue',m:'above',g:0},
+      {k:'えき',r:'eki',m:'station',g:0},
+      {k:'かお',r:'kao',m:'face',g:0},
+      {k:'いけ',r:'ike',m:'pond',g:0},
+      {k:'かき',r:'kaki',m:'persimmon',g:0},
+      {k:'こえ',r:'koe',m:'voice',g:0},
+      {k:'あき',r:'aki',m:'autumn',g:0},
+      {k:'おか',r:'oka',m:'hill',g:0},
+      // Group 1 (G + M)
+      {k:'かみ',r:'kami',m:'paper/god',g:1},
+      {k:'みみ',r:'mimi',m:'ear',g:1},
+      {k:'むぎ',r:'mugi',m:'wheat',g:1},
+      {k:'あめ',r:'ame',m:'rain',g:1},
+      {k:'かぐ',r:'kagu',m:'furniture',g:1},
+      {k:'もも',r:'momo',m:'peach',g:1},
+      {k:'ごま',r:'goma',m:'sesame',g:1},
+      {k:'かげ',r:'kage',m:'shadow',g:1},
+      // Group 2 (S + Z)
+      {k:'すし',r:'sushi',m:'sushi',g:2},
+      {k:'あさ',r:'asa',m:'morning',g:2},
+      {k:'さけ',r:'sake',m:'salmon',g:2},
+      {k:'くさ',r:'kusa',m:'grass',g:2},
+      {k:'しま',r:'shima',m:'island',g:2},
+      {k:'かぜ',r:'kaze',m:'wind',g:2},
+      {k:'みず',r:'mizu',m:'water',g:2},
+      {k:'すず',r:'suzu',m:'bell',g:2},
+      // Group 3 (T + D + N)
+      {k:'した',r:'shita',m:'below',g:3},
+      {k:'なつ',r:'natsu',m:'summer',g:3},
+      {k:'いぬ',r:'inu',m:'dog',g:3},
+      {k:'にく',r:'niku',m:'meat',g:3},
+      {k:'ちち',r:'chichi',m:'father',g:3},
+      {k:'つき',r:'tsuki',m:'moon',g:3},
+      {k:'でぐち',r:'deguchi',m:'exit',g:3},
+      {k:'となり',r:'tonari',m:'next to',g:3},
+      // Group 4 (H + B + P)
+      {k:'はな',r:'hana',m:'flower',g:4},
+      {k:'ひと',r:'hito',m:'person',g:4},
+      {k:'ふね',r:'fune',m:'ship',g:4},
+      {k:'へび',r:'hebi',m:'snake',g:4},
+      {k:'ほし',r:'hoshi',m:'star',g:4},
+      {k:'ばす',r:'basu',m:'bus',g:4},
+      {k:'びん',r:'bin',m:'bottle',g:4},
+      {k:'ぱん',r:'pan',m:'bread',g:4},
+      // Group 5 (R + N)
+      {k:'さくら',r:'sakura',m:'cherry blossom',g:5},
+      {k:'そら',r:'sora',m:'sky',g:5},
+      {k:'くるま',r:'kuruma',m:'car',g:5},
+      {k:'りんご',r:'ringo',m:'apple',g:5},
+      {k:'ほん',r:'hon',m:'book',g:5},
+      {k:'さん',r:'san',m:'three',g:5},
+      // Group 6 (Y + W)
+      {k:'やま',r:'yama',m:'mountain',g:6},
+      {k:'ゆき',r:'yuki',m:'snow',g:6},
+      {k:'よる',r:'yoru',m:'night',g:6},
+      {k:'かわ',r:'kawa',m:'river',g:6},
+      {k:'にほん',r:'nihon',m:'Japan',g:6},
+      {k:'わたし',r:'watashi',m:'I/me',g:6}
+    ];
+
+    // ==================== STATE ====================
+    const KEY = 'kana-v3';
+    const defaults = {
+      currentGroup: 0,
+      testProgress: [0,0,0,0], // stages passed for current group
+      lastTestTime: 0,
+      settings: { threshold: 90, questions: 25, cooldown: 30 }
+    };
+
+    let state = load();
+    let learnMode = 'kana';
+    let learnGroupIdx = null;
+    let learnCardIdx = 0;
+    let practiceMode = 'kana';
+    let practiceStats = { correct: 0, incorrect: 0 };
+    let testState = null;
+
+    function load() {
+      try {
+        const s = localStorage.getItem(KEY);
+        if (s) {
+          const parsed = JSON.parse(s);
+          return { ...defaults, ...parsed, settings: { ...defaults.settings, ...parsed.settings } };
+        }
+      } catch {}
+      return { ...defaults };
+    }
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+    // ==================== HELPERS ====================
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    function modal(title, msg, onConfirm) {
+      const m = document.getElementById('modal');
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMsg').textContent = msg;
+      m.classList.add('show');
+      document.getElementById('modalConfirm').onclick = () => { m.classList.remove('show'); onConfirm(); };
+      document.getElementById('modalCancel').onclick = () => m.classList.remove('show');
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function getKanaUpTo(groupIdx) {
+      const arr = [];
+      for (let i = 0; i <= groupIdx && i < GROUPS.length; i++) {
+        arr.push(...GROUPS[i].kana);
+      }
+      return arr;
+    }
+
+    function getWordsUpTo(groupIdx) {
+      return WORDS.filter(w => w.g <= groupIdx);
+    }
+
+    function updateHeader() {
+      document.getElementById('currentGroup').textContent = state.currentGroup + 1;
+    }
+
+    // ==================== LEARN MODE ====================
+    function renderLearnSelect() {
+      document.getElementById('learnSelect').classList.remove('hidden');
+      document.getElementById('learnCards').classList.add('hidden');
+      
+      const container = document.getElementById('learnGroups');
+      
+      if (learnMode === 'kana') {
+        container.innerHTML = GROUPS.map((g, i) => {
+          const unlocked = i <= state.currentGroup;
+          return `
+            <div class="learn-group-card ${unlocked ? '' : 'locked'}" data-group="${i}">
+              <div class="learn-group-header">
+                <span class="learn-group-name">${g.name}</span>
+                <span class="learn-group-count">${g.kana.length} kana</span>
+              </div>
+              <div class="learn-group-kana">${g.kana.map(k => `<span>${k.c}</span>`).join('')}</div>
+            </div>
+          `;
+        }).join('');
+        
+        document.querySelectorAll('.learn-group-card:not(.locked)').forEach(card => {
+          card.onclick = () => {
+            learnGroupIdx = parseInt(card.dataset.group);
+            learnCardIdx = 0;
+            startLearnCards();
+          };
+        });
+      } else {
+        // Words mode - group by available groups
+        const wordGroups = [];
+        for (let i = 0; i <= state.currentGroup; i++) {
+          const groupWords = WORDS.filter(w => w.g === i);
+          if (groupWords.length) {
+            wordGroups.push({ idx: i, name: GROUPS[i].name, words: groupWords });
+          }
+        }
+        
+        container.innerHTML = wordGroups.map(wg => `
+          <div class="learn-group-card" data-group="${wg.idx}">
+            <div class="learn-group-header">
+              <span class="learn-group-name">${wg.name}</span>
+              <span class="learn-group-count">${wg.words.length} words</span>
+            </div>
+            <div class="learn-group-kana">${wg.words.slice(0, 6).map(w => `<span>${w.k}</span>`).join('')}${wg.words.length > 6 ? '<span>...</span>' : ''}</div>
+          </div>
+        `).join('');
+        
+        if (!wordGroups.length) {
+          container.innerHTML = `<div style="text-align:center;color:var(--text-dim);padding:40px;">No words available yet</div>`;
+        }
+        
+        document.querySelectorAll('.learn-group-card').forEach(card => {
+          card.onclick = () => {
+            learnGroupIdx = parseInt(card.dataset.group);
+            learnCardIdx = 0;
+            startLearnCards();
+          };
+        });
+      }
+    }
+
+    function startLearnCards() {
+      document.getElementById('learnSelect').classList.add('hidden');
+      document.getElementById('learnCards').classList.remove('hidden');
+      renderLearnCard();
+    }
+
+    function renderLearnCard() {
+      const area = document.getElementById('learnArea');
+      let items, item;
+      
+      if (learnMode === 'kana') {
+        items = GROUPS[learnGroupIdx].kana;
+        item = items[learnCardIdx];
+        document.getElementById('learnProgress').textContent = `${learnCardIdx + 1}/${items.length}`;
+        
+        area.innerHTML = `
+          <div class="flashcard" id="flashcard">
+            <div class="card-face card-front">
+              <div class="kana">${item.c}</div>
+              <div class="hint">Tap to reveal</div>
+            </div>
+            <div class="card-face card-back">
+              <div class="answer">${item.r}</div>
+            </div>
+          </div>
+          <div class="tap-hint" id="tapHint">Tap card to flip</div>
+          <div class="nav-buttons hidden" id="navButtons">
+            <button class="nav-btn-card" id="prevBtn" ${learnCardIdx === 0 ? 'disabled' : ''}>← Prev</button>
+            <button class="nav-btn-card" id="nextBtn">${learnCardIdx === items.length - 1 ? 'Done' : 'Next →'}</button>
+          </div>
+        `;
+      } else {
+        items = WORDS.filter(w => w.g === learnGroupIdx);
+        item = items[learnCardIdx];
+        document.getElementById('learnProgress').textContent = `${learnCardIdx + 1}/${items.length}`;
+        
+        area.innerHTML = `
+          <div class="flashcard" id="flashcard">
+            <div class="card-face card-front">
+              <div class="word-display">${item.k}</div>
+              <div class="prompt-meaning">(${item.m})</div>
+              <div class="hint">Tap to reveal</div>
+            </div>
+            <div class="card-face card-back">
+              <div class="answer">${item.r}</div>
+              <div class="meaning">${item.m}</div>
+            </div>
+          </div>
+          <div class="tap-hint" id="tapHint">Tap card to flip</div>
+          <div class="nav-buttons hidden" id="navButtons">
+            <button class="nav-btn-card" id="prevBtn" ${learnCardIdx === 0 ? 'disabled' : ''}>← Prev</button>
+            <button class="nav-btn-card" id="nextBtn">${learnCardIdx === items.length - 1 ? 'Done' : 'Next →'}</button>
+          </div>
+        `;
+      }
+
+      let flipped = false;
+      document.getElementById('flashcard').onclick = () => {
+        if (flipped) return;
+        flipped = true;
+        document.getElementById('flashcard').classList.add('flipped');
+        document.getElementById('tapHint').classList.add('hidden');
+        document.getElementById('navButtons').classList.remove('hidden');
+      };
+      
+      document.getElementById('prevBtn').onclick = () => {
+        if (learnCardIdx > 0) {
+          learnCardIdx--;
+          renderLearnCard();
+        }
+      };
+      
+      document.getElementById('nextBtn').onclick = () => {
+        const total = learnMode === 'kana' ? GROUPS[learnGroupIdx].kana.length : WORDS.filter(w => w.g === learnGroupIdx).length;
+        if (learnCardIdx < total - 1) {
+          learnCardIdx++;
+          renderLearnCard();
+        } else {
+          // Done - go back to selection
+          learnGroupIdx = null;
+          learnCardIdx = 0;
+          renderLearnSelect();
+        }
+      };
+    }
+
+    function initLearnTabs() {
+      document.querySelectorAll('#learnSelect .sub-tab').forEach(tab => {
+        tab.onclick = () => {
+          document.querySelectorAll('#learnSelect .sub-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          learnMode = tab.dataset.mode;
+          renderLearnSelect();
+        };
+      });
+      
+      document.getElementById('learnBack').onclick = () => {
+        learnGroupIdx = null;
+        learnCardIdx = 0;
+        renderLearnSelect();
+      };
+    }
+
+    // ==================== PRACTICE MODE ====================
+    function renderPractice() {
+      const area = document.getElementById('practiceArea');
+      const pool = practiceMode === 'kana' ? getKanaUpTo(state.currentGroup) : getWordsUpTo(state.currentGroup);
+      
+      if (!pool.length) {
+        area.innerHTML = `<div style="text-align:center;color:var(--text-dim)">No content yet</div>`;
+        return;
+      }
+
+      const item = pool[Math.floor(Math.random() * pool.length)];
+      const isKana = practiceMode === 'kana';
+      const prompt = isKana ? item.c : item.k;
+      const answer = isKana ? item.r : item.r;
+      const meaning = isKana ? '' : item.m;
+
+      area.innerHTML = `
+        <div class="prompt-display ${isKana ? '' : 'word'}">${prompt}</div>
+        ${meaning ? `<div class="prompt-meaning">(${meaning})</div>` : ''}
+        <div class="prompt-hint">Type the romaji</div>
+        <input type="text" class="text-input" id="practiceInput" autocomplete="off" autocapitalize="none">
+        <button class="submit-btn" id="practiceSubmit">Check</button>
+        <button class="stop-btn" id="practiceStop">Stop Practice</button>
+      `;
+
+      const input = document.getElementById('practiceInput');
+      input.focus();
+
+      const check = () => {
+        const val = input.value.trim().toLowerCase();
+        const correct = val === answer.toLowerCase();
+        input.classList.add(correct ? 'correct' : 'incorrect');
+        if (correct) practiceStats.correct++; else practiceStats.incorrect++;
+        updatePracticeStats();
+        if (!correct) input.value = answer;
+        setTimeout(renderPractice, correct ? 500 : 1200);
+      };
+
+      document.getElementById('practiceSubmit').onclick = check;
+      input.onkeypress = e => { if (e.key === 'Enter') check(); };
+      document.getElementById('practiceStop').onclick = () => {
+        practiceStats = { correct: 0, incorrect: 0 };
+        updatePracticeStats();
+        area.innerHTML = `<div style="text-align:center;color:var(--text-dim)">Practice stopped.<br>Select a mode to continue.</div>`;
+      };
+    }
+
+    function updatePracticeStats() {
+      document.getElementById('practiceCorrect').textContent = practiceStats.correct;
+      document.getElementById('practiceIncorrect').textContent = practiceStats.incorrect;
+      const total = practiceStats.correct + practiceStats.incorrect;
+      document.getElementById('practiceAccuracy').textContent = total ? Math.round(practiceStats.correct / total * 100) + '%' : '-';
+    }
+
+    // ==================== TEST MODE ====================
+    const STAGE_NAMES = [
+      'Kana → Romaji (type)',
+      'Romaji → Kana (select)',
+      'Word → Romaji (type)',
+      'Word → Kana (select)'
+    ];
+
+    function renderTestMenu() {
+      document.getElementById('testMenu').classList.remove('hidden');
+      document.getElementById('testActive').classList.add('hidden');
+
+      const stagesDiv = document.getElementById('testStages');
+      stagesDiv.innerHTML = state.testProgress.map((passed, i) => {
+        let iconClass = '';
+        let icon = i + 1;
+        if (passed) { iconClass = 'passed'; icon = '✓'; }
+        else if (i === state.testProgress.filter(p => p).length) { iconClass = 'current'; }
+        return `
+          <div class="stage-row">
+            <div class="stage-icon ${iconClass}">${icon}</div>
+            <div class="stage-label">${STAGE_NAMES[i]}</div>
+            <div class="stage-status">${passed ? 'Passed' : ''}</div>
+          </div>
+        `;
+      }).join('');
+
+      const actionDiv = document.getElementById('testAction');
+      const allPassed = state.testProgress.every(p => p);
+      
+      if (allPassed) {
+        if (state.currentGroup >= GROUPS.length - 1) {
+          actionDiv.innerHTML = `<div class="cooldown-info" style="color:var(--success)">🎉 All groups mastered!</div>`;
+        } else {
+          actionDiv.innerHTML = `<button class="start-test-btn" id="unlockNext">Unlock Next Group</button>`;
+          document.getElementById('unlockNext').onclick = () => {
+            state.currentGroup++;
+            state.testProgress = [0,0,0,0];
+            state.lastTestTime = 0;
+            save();
+            updateHeader();
+            renderTestMenu();
+            toast(`Unlocked: ${GROUPS[state.currentGroup].name}`);
+          };
+        }
+        return;
+      }
+
+      const cooldownMs = state.settings.cooldown * 60 * 1000;
+      const elapsed = Date.now() - state.lastTestTime;
+      const remaining = Math.max(0, cooldownMs - elapsed);
+
+      if (remaining > 0) {
+        const mins = Math.ceil(remaining / 60000);
+        actionDiv.innerHTML = `<div class="cooldown-info">⏱ Cooldown: ${mins} min remaining</div>`;
+        return;
+      }
+
+      const nextStage = state.testProgress.filter(p => p).length;
+      actionDiv.innerHTML = `<button class="start-test-btn" id="startTest">Start Stage ${nextStage + 1}</button>`;
+      document.getElementById('startTest').onclick = () => startTest(nextStage);
+    }
+
+    function startTest(stageIdx) {
+      document.getElementById('testMenu').classList.add('hidden');
+      document.getElementById('testActive').classList.remove('hidden');
+
+      const currentKana = GROUPS[state.currentGroup].kana;
+      const prevKana = state.currentGroup > 0 ? getKanaUpTo(state.currentGroup - 1) : [];
+      const currentWords = WORDS.filter(w => w.g === state.currentGroup);
+      const prevWords = state.currentGroup > 0 ? getWordsUpTo(state.currentGroup - 1) : [];
+
+      const numQ = state.settings.questions;
+      const numCurrent = Math.ceil(numQ * 0.7);
+      const numPrev = numQ - numCurrent;
+
+      let questions = [];
+
+      if (stageIdx < 2) {
+        // Kana stages
+        const currentPool = shuffle(currentKana);
+        const prevPool = shuffle(prevKana);
+        for (let i = 0; i < numCurrent; i++) questions.push(currentPool[i % currentPool.length]);
+        for (let i = 0; i < numPrev && prevPool.length; i++) questions.push(prevPool[i % prevPool.length]);
+      } else {
+        // Word stages
+        const currentPool = shuffle(currentWords);
+        const prevPool = shuffle(prevWords);
+        for (let i = 0; i < numCurrent && currentPool.length; i++) questions.push(currentPool[i % currentPool.length]);
+        for (let i = 0; i < numPrev && prevPool.length; i++) questions.push(prevPool[i % prevPool.length]);
+        // Fill with current if not enough prev
+        while (questions.length < numQ && currentPool.length) {
+          questions.push(currentPool[questions.length % currentPool.length]);
+        }
+      }
+
+      questions = shuffle(questions).slice(0, numQ);
+
+      testState = {
+        stage: stageIdx,
+        questions,
+        current: 0,
+        correct: 0
+      };
+
+      document.getElementById('testStage').textContent = stageIdx + 1;
+      renderTestQuestion();
+    }
+
+    function renderTestQuestion() {
+      if (testState.current >= testState.questions.length) {
+        finishTest();
+        return;
+      }
+
+      document.getElementById('testQ').textContent = testState.current + 1;
+      document.getElementById('testCorrect').textContent = testState.correct;
+
+      const q = testState.questions[testState.current];
+      const area = document.getElementById('testArea');
+      const stage = testState.stage;
+
+      if (stage === 0) {
+        // Kana → Romaji (type)
+        area.innerHTML = `
+          <div class="prompt-display">${q.c}</div>
+          <div class="prompt-hint">Type the romaji</div>
+          <input type="text" class="text-input" id="testInput" autocomplete="off" autocapitalize="none">
+          <button class="submit-btn" id="testSubmit">Submit</button>
+        `;
+        setupTextInput(q.r);
+      } else if (stage === 1) {
+        // Romaji → Kana (select)
+        const allKana = getKanaUpTo(state.currentGroup);
+        const options = generateOptions(q, allKana, 3, 'c');
+        area.innerHTML = `
+          <div class="prompt-display romaji">${q.r}</div>
+          <div class="prompt-hint">Select the kana</div>
+          <div class="options-grid">${options.map(o => `<button class="option-btn" data-val="${o.c}">${o.c}</button>`).join('')}</div>
+        `;
+        setupOptions(q.c);
+      } else if (stage === 2) {
+        // Word → Romaji (type)
+        area.innerHTML = `
+          <div class="prompt-display word">${q.k}</div>
+          <div class="prompt-meaning">(${q.m})</div>
+          <div class="prompt-hint">Type the romaji</div>
+          <input type="text" class="text-input" id="testInput" autocomplete="off" autocapitalize="none">
+          <button class="submit-btn" id="testSubmit">Submit</button>
+        `;
+        setupTextInput(q.r);
+      } else {
+        // Word Romaji → Kana (select)
+        const allWords = getWordsUpTo(state.currentGroup);
+        const options = generateWordOptions(q, allWords, 3);
+        area.innerHTML = `
+          <div class="prompt-display romaji">${q.r}</div>
+          <div class="prompt-meaning">(${q.m})</div>
+          <div class="prompt-hint">Select the word</div>
+          <div class="options-grid">${options.map(o => `<button class="option-btn" data-val="${o.k}">${o.k}</button>`).join('')}</div>
+        `;
+        setupOptions(q.k);
+      }
+    }
+
+    function generateOptions(correct, pool, count, key) {
+      const opts = [correct];
+      const others = pool.filter(x => x[key] !== correct[key]);
+      const shuffled = shuffle(others);
+      for (let i = 0; opts.length < count && i < shuffled.length; i++) {
+        opts.push(shuffled[i]);
+      }
+      return shuffle(opts);
+    }
+
+    function generateWordOptions(correct, pool, count) {
+      const opts = [correct];
+      const others = pool.filter(x => x.k !== correct.k);
+      const shuffled = shuffle(others);
+      for (let i = 0; opts.length < count && i < shuffled.length; i++) {
+        opts.push(shuffled[i]);
+      }
+      return shuffle(opts);
+    }
+
+    function setupTextInput(answer) {
+      const input = document.getElementById('testInput');
+      input.focus();
+      const check = () => {
+        const val = input.value.trim().toLowerCase();
+        const correct = val === answer.toLowerCase();
+        input.classList.add(correct ? 'correct' : 'incorrect');
+        if (correct) testState.correct++;
+        if (!correct) input.value = answer;
+        testState.current++;
+        setTimeout(renderTestQuestion, correct ? 400 : 1000);
+      };
+      document.getElementById('testSubmit').onclick = check;
+      input.onkeypress = e => { if (e.key === 'Enter') check(); };
+    }
+
+    function setupOptions(answer) {
+      document.querySelectorAll('.option-btn').forEach(btn => {
+        btn.onclick = () => {
+          const val = btn.dataset.val;
+          const correct = val === answer;
+          btn.classList.add(correct ? 'correct' : 'incorrect');
+          if (!correct) {
+            document.querySelector(`.option-btn[data-val="${answer}"]`).classList.add('reveal');
+          }
+          if (correct) testState.correct++;
+          testState.current++;
+          setTimeout(renderTestQuestion, correct ? 400 : 1000);
+        };
+      });
+    }
+
+    function finishTest() {
+      const pct = Math.round(testState.correct / testState.questions.length * 100);
+      const passed = pct >= state.settings.threshold;
+
+      if (passed) {
+        state.testProgress[testState.stage] = 1;
+      }
+      state.lastTestTime = Date.now();
+      save();
+
+      const overlay = document.createElement('div');
+      overlay.className = 'result-overlay';
+      overlay.innerHTML = `
+        <div class="result-card">
+          <h2>${passed ? 'Stage Passed!' : 'Not Quite'}</h2>
+          <div class="score ${passed ? 'pass' : 'fail'}">${pct}%</div>
+          <p>${passed ? 'Great job! You can continue to the next stage.' : `You need ${state.settings.threshold}% to pass. Try again after the cooldown.`}</p>
+          <button class="result-btn" id="resultClose">Continue</button>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+
+      document.getElementById('resultClose').onclick = () => {
+        overlay.remove();
+        testState = null;
+        renderTestMenu();
+      };
+    }
+
+    // ==================== PROGRESS SCREEN ====================
+    function renderProgress() {
+      const container = document.getElementById('progressGroups');
+      container.innerHTML = GROUPS.map((g, i) => {
+        const unlocked = i <= state.currentGroup;
+        const current = i === state.currentGroup;
+        return `
+          <div class="group-card ${unlocked ? '' : 'locked'} ${current ? 'current' : ''}">
+            <div class="group-header">
+              <span class="group-name">${g.name}</span>
+              <span class="group-status ${unlocked ? 'unlocked' : ''}">${unlocked ? (current ? 'Current' : 'Unlocked') : 'Locked'}</span>
+            </div>
+            <div class="group-kana">${g.kana.map(k => `<span>${k.c}</span>`).join('')}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== OVERVIEW SCREEN ====================
+    function renderOverview() {
+      const container = document.getElementById('overviewTable');
+      container.innerHTML = GROUPS.map(g => `
+        <div class="overview-section">
+          <div class="overview-section-title">${g.name}</div>
+          <div class="overview-grid">
+            ${g.kana.map(k => `
+              <div class="overview-cell">
+                <span class="kana">${k.c}</span>
+                <span class="romaji">${k.r}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== SETTINGS ====================
+    function initSettings() {
+      document.getElementById('setThreshold').value = state.settings.threshold;
+      document.getElementById('setQuestions').value = state.settings.questions;
+      document.getElementById('setCooldown').value = state.settings.cooldown;
+
+      document.getElementById('setThreshold').onchange = e => {
+        state.settings.threshold = parseInt(e.target.value) || 90;
+        save();
+      };
+      document.getElementById('setQuestions').onchange = e => {
+        state.settings.questions = parseInt(e.target.value) || 25;
+        save();
+      };
+      document.getElementById('setCooldown').onchange = e => {
+        state.settings.cooldown = parseInt(e.target.value) || 30;
+        save();
+      };
+
+      document.getElementById('resetBtn').onclick = () => {
+        modal('Reset Progress', 'Delete all progress? This cannot be undone.', () => {
+          localStorage.removeItem(KEY);
+          state = { ...defaults };
+          save();
+          updateHeader();
+          renderTestMenu();
+          renderProgress();
+          toast('Progress reset');
+        });
+      };
+    }
+
+    // ==================== NAVIGATION ====================
+    function initNav() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.onclick = () => {
+          const screen = btn.dataset.screen;
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+          document.getElementById(`${screen}-screen`).classList.add('active');
+
+          if (screen === 'learn') {
+            learnGroupIdx = null;
+            learnCardIdx = 0;
+            renderLearnSelect();
+          }
+          if (screen === 'practice') renderPractice();
+          if (screen === 'test') renderTestMenu();
+          if (screen === 'progress') renderProgress();
+          if (screen === 'overview') renderOverview();
+        };
+      });
+
+      // Practice sub-tabs
+      document.querySelectorAll('#practice-screen .sub-tab').forEach(tab => {
+        tab.onclick = () => {
+          document.querySelectorAll('#practice-screen .sub-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          practiceMode = tab.dataset.mode;
+          practiceStats = { correct: 0, incorrect: 0 };
+          updatePracticeStats();
+          renderPractice();
+        };
+      });
+    }
+
+    // ==================== INIT ====================
+    function init() {
+      initNav();
+      initLearnTabs();
+      initSettings();
+      updateHeader();
+      renderLearnSelect();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
